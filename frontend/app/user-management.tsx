@@ -394,6 +394,9 @@ const styles = StyleSheet.create({
   salesmanBadge: {
     backgroundColor: '#34C75920',
   },
+  driverBadge: {
+    backgroundColor: '#FF950020',
+  },
   roleText: {
     fontSize: 12,
     fontWeight: '600',
