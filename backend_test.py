@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import uuid
 
 # Configuration
-BACKEND_URL = "https://fieldforce-6.preview.emergentagent.com/api"
+BACKEND_URL = "https://sales-tracker-137.preview.emergentagent.com/api"
 DEFAULT_ADMIN_USERNAME = "admin"
 DEFAULT_ADMIN_PASSWORD = "admin123"
 
