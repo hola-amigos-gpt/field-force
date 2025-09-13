@@ -289,6 +289,20 @@ export default function UserManagementScreen() {
                 <TouchableOpacity
                   style={[
                     styles.roleOption,
+                    newRole === 'driver' && styles.roleOptionSelected
+                  ]}
+                  onPress={() => setNewRole('driver')}
+                >
+                  <Text style={[
+                    styles.roleOptionText,
+                    newRole === 'driver' && styles.roleOptionTextSelected
+                  ]}>
+                    Driver
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.roleOption,
                     newRole === 'super_admin' && styles.roleOptionSelected
                   ]}
                   onPress={() => setNewRole('super_admin')}
