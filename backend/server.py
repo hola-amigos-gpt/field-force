@@ -231,7 +231,7 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(get_cu
         )
     
     # Validate role
-    if user_data.role not in [UserRole.SUPER_ADMIN, UserRole.SALESMAN]:
+    if user_data.role not in [UserRole.SUPER_ADMIN, UserRole.SALESMAN, UserRole.DRIVER]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid role"
