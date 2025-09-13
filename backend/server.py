@@ -40,6 +40,7 @@ security = HTTPBearer()
 class UserRole:
     SUPER_ADMIN = "super_admin"
     SALESMAN = "salesman"
+    DRIVER = "driver"
 
 # Pydantic Models
 class UserBase(BaseModel):
