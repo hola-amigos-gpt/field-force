@@ -580,4 +580,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
+  gpsNote: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 12,
+    fontStyle: 'italic',
+  },
+  locationDetails: {
+    marginTop: 8,
+    padding: 8,
+    backgroundColor: '#f0f8ff',
+    borderRadius: 6,
+  },
+  coordsText: {
+    fontSize: 12,
+    color: '#666',
+    fontFamily: 'monospace',
+  },
 });
