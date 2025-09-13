@@ -329,6 +329,260 @@ class FieldForceAPITester:
             self.log_test("Get Discount Limits", False, f"Exception: {str(e)}")
             return False
     
+    def test_attendance_check_in(self):
+        """Test attendance check-in functionality"""
+        if not self.salesman_token:
+            self.log_test("Attendance Check-In", False, "No salesman token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.salesman_token}"}
+            check_in_data = {
+                "location": {
+                    "latitude": 19.0760,
+                    "longitude": 72.8777,
+                    "address": "Andheri West, Mumbai, Maharashtra"
+                }
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/attendance/check-in", json=check_in_data, headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "check_in_time" in data and "check_in_location" in data and data["check_out_time"] is None:
+                    self.log_test("Attendance Check-In", True, "Successfully checked in with location data")
+                    return True
+                else:
+                    self.log_test("Attendance Check-In", False, "Invalid check-in response data", data)
+                    return False
+            else:
+                self.log_test("Attendance Check-In", False, f"HTTP {response.status_code}", response.text)
+                return False
+        except Exception as e:
+            self.log_test("Attendance Check-In", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_attendance_status(self):
+        """Test attendance status endpoint"""
+        if not self.salesman_token:
+            self.log_test("Attendance Status", False, "No salesman token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.salesman_token}"}
+            response = requests.get(f"{BACKEND_URL}/attendance/status", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "checked_in" in data and "check_in_time" in data:
+                    if data["checked_in"]:
+                        self.log_test("Attendance Status", True, "Successfully retrieved attendance status - user is checked in")
+                    else:
+                        self.log_test("Attendance Status", True, "Successfully retrieved attendance status - user is not checked in")
+                    return True
+                else:
+                    self.log_test("Attendance Status", False, "Invalid status response data", data)
+                    return False
+            else:
+                self.log_test("Attendance Status", False, f"HTTP {response.status_code}", response.text)
+                return False
+        except Exception as e:
+            self.log_test("Attendance Status", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_attendance_double_check_in(self):
+        """Test that users can't check-in twice in one day"""
+        if not self.salesman_token:
+            self.log_test("Double Check-In Prevention", False, "No salesman token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.salesman_token}"}
+            check_in_data = {
+                "location": {
+                    "latitude": 19.0760,
+                    "longitude": 72.8777,
+                    "address": "Andheri West, Mumbai, Maharashtra"
+                }
+            }
+            
+            # Try to check-in again (should fail)
+            response = requests.post(f"{BACKEND_URL}/attendance/check-in", json=check_in_data, headers=headers)
+            
+            if response.status_code == 400:
+                self.log_test("Double Check-In Prevention", True, "Correctly prevented double check-in")
+                return True
+            else:
+                self.log_test("Double Check-In Prevention", False, f"Expected 400, got {response.status_code}", response.text)
+                return False
+        except Exception as e:
+            self.log_test("Double Check-In Prevention", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_attendance_check_out(self):
+        """Test attendance check-out functionality"""
+        if not self.salesman_token:
+            self.log_test("Attendance Check-Out", False, "No salesman token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.salesman_token}"}
+            check_out_data = {
+                "location": {
+                    "latitude": 19.0760,
+                    "longitude": 72.8777,
+                    "address": "Andheri West, Mumbai, Maharashtra"
+                }
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/attendance/check-out", json=check_out_data, headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "check_out_time" in data and "total_hours" in data and data["check_out_time"] is not None:
+                    self.log_test("Attendance Check-Out", True, f"Successfully checked out with {data['total_hours']} hours worked")
+                    return True
+                else:
+                    self.log_test("Attendance Check-Out", False, "Invalid check-out response data", data)
+                    return False
+            else:
+                self.log_test("Attendance Check-Out", False, f"HTTP {response.status_code}", response.text)
+                return False
+        except Exception as e:
+            self.log_test("Attendance Check-Out", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_attendance_check_out_without_check_in(self):
+        """Test that users can't check-out without checking in first"""
+        # First, let's create a new driver user to test this scenario
+        if not self.admin_token:
+            self.log_test("Check-Out Without Check-In", False, "No admin token available")
+            return False
+            
+        try:
+            # Create a driver user
+            headers = {"Authorization": f"Bearer {self.admin_token}"}
+            driver_data = {
+                "username": "test_driver",
+                "password": "driver123",
+                "role": "driver",
+                "full_name": "Test Driver"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/users", json=driver_data, headers=headers)
+            if response.status_code != 200:
+                self.log_test("Check-Out Without Check-In", False, "Failed to create test driver user")
+                return False
+            
+            # Login as driver
+            response = requests.post(f"{BACKEND_URL}/auth/login", json={
+                "username": "test_driver",
+                "password": "driver123"
+            })
+            
+            if response.status_code != 200:
+                self.log_test("Check-Out Without Check-In", False, "Failed to login as driver")
+                return False
+                
+            driver_token = response.json()["access_token"]
+            
+            # Try to check-out without checking in
+            headers = {"Authorization": f"Bearer {driver_token}"}
+            check_out_data = {
+                "location": {
+                    "latitude": 19.0760,
+                    "longitude": 72.8777,
+                    "address": "Test Location"
+                }
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/attendance/check-out", json=check_out_data, headers=headers)
+            
+            if response.status_code == 400:
+                self.log_test("Check-Out Without Check-In", True, "Correctly prevented check-out without check-in")
+                return True
+            else:
+                self.log_test("Check-Out Without Check-In", False, f"Expected 400, got {response.status_code}", response.text)
+                return False
+        except Exception as e:
+            self.log_test("Check-Out Without Check-In", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_attendance_records(self):
+        """Test attendance records endpoint"""
+        if not self.salesman_token:
+            self.log_test("Attendance Records", False, "No salesman token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.salesman_token}"}
+            response = requests.get(f"{BACKEND_URL}/attendance/records", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if isinstance(data, list):
+                    self.log_test("Attendance Records", True, f"Successfully retrieved {len(data)} attendance records")
+                    return True
+                else:
+                    self.log_test("Attendance Records", False, "Invalid attendance records data", data)
+                    return False
+            else:
+                self.log_test("Attendance Records", False, f"HTTP {response.status_code}", response.text)
+                return False
+        except Exception as e:
+            self.log_test("Attendance Records", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_attendance_records_admin(self):
+        """Test that admin can see all attendance records"""
+        if not self.admin_token:
+            self.log_test("Attendance Records (Admin)", False, "No admin token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.admin_token}"}
+            response = requests.get(f"{BACKEND_URL}/attendance/records", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if isinstance(data, list):
+                    self.log_test("Attendance Records (Admin)", True, f"Admin successfully retrieved {len(data)} attendance records")
+                    return True
+                else:
+                    self.log_test("Attendance Records (Admin)", False, "Invalid attendance records data", data)
+                    return False
+            else:
+                self.log_test("Attendance Records (Admin)", False, f"HTTP {response.status_code}", response.text)
+                return False
+        except Exception as e:
+            self.log_test("Attendance Records (Admin)", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_get_follow_ups(self):
+        """Test shop visit follow-ups endpoint"""
+        if not self.salesman_token:
+            self.log_test("Shop Visit Follow-ups", False, "No salesman token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.salesman_token}"}
+            response = requests.get(f"{BACKEND_URL}/shop-visits/follow-ups", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if isinstance(data, list):
+                    self.log_test("Shop Visit Follow-ups", True, f"Successfully retrieved {len(data)} follow-ups")
+                    return True
+                else:
+                    self.log_test("Shop Visit Follow-ups", False, "Invalid follow-ups data", data)
+                    return False
+            else:
+                self.log_test("Shop Visit Follow-ups", False, f"HTTP {response.status_code}", response.text)
+                return False
+        except Exception as e:
+            self.log_test("Shop Visit Follow-ups", False, f"Exception: {str(e)}")
+            return False
+    
     def test_authorization_salesman_cannot_access_admin_endpoints(self):
         """Test that salesman cannot access admin-only endpoints"""
         if not self.salesman_token:
