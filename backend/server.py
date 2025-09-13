@@ -349,6 +349,112 @@ async def get_follow_ups(current_user: dict = Depends(get_current_user)):
     follow_ups = await db.shop_visits.find(query).to_list(100)
     return [ShopVisit(**visit) for visit in follow_ups]
 
+# Attendance Routes
+@api_router.post("/attendance/check-in", response_model=AttendanceRecord)
+async def check_in(check_in_data: AttendanceCheckIn, current_user: dict = Depends(get_current_user)):
+    # Check if user already has an active check-in for today
+    today = datetime.utcnow().strftime('%Y-%m-%d')
+    existing_record = await db.attendance.find_one({
+        "user_id": str(current_user["_id"]),
+        "date": today,
+        "check_out_time": None
+    })
+    
+    if existing_record:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You are already checked in for today"
+        )
+    
+    # Create new attendance record
+    attendance_dict = {
+        "id": str(uuid.uuid4()),
+        "user_id": str(current_user["_id"]),
+        "user_role": current_user["role"],
+        "check_in_time": datetime.utcnow(),
+        "check_in_location": check_in_data.location,
+        "check_out_time": None,
+        "check_out_location": None,
+        "total_hours": None,
+        "date": today,
+        "created_at": datetime.utcnow(),
+        "updated_at": datetime.utcnow()
+    }
+    
+    await db.attendance.insert_one(attendance_dict)
+    return AttendanceRecord(**attendance_dict)
+
+@api_router.post("/attendance/check-out", response_model=AttendanceRecord)
+async def check_out(check_out_data: AttendanceCheckOut, current_user: dict = Depends(get_current_user)):
+    # Find active check-in record for today
+    today = datetime.utcnow().strftime('%Y-%m-%d')
+    attendance_record = await db.attendance.find_one({
+        "user_id": str(current_user["_id"]),
+        "date": today,
+        "check_out_time": None
+    })
+    
+    if not attendance_record:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No active check-in found for today"
+        )
+    
+    # Calculate total hours
+    check_out_time = datetime.utcnow()
+    check_in_time = attendance_record["check_in_time"]
+    total_hours = (check_out_time - check_in_time).total_seconds() / 3600
+    
+    # Update record with check-out information
+    update_data = {
+        "check_out_time": check_out_time,
+        "check_out_location": check_out_data.location,
+        "total_hours": round(total_hours, 2),
+        "updated_at": datetime.utcnow()
+    }
+    
+    await db.attendance.update_one(
+        {"_id": attendance_record["_id"]},
+        {"$set": update_data}
+    )
+    
+    # Get updated record
+    updated_record = await db.attendance.find_one({"_id": attendance_record["_id"]})
+    return AttendanceRecord(**updated_record)
+
+@api_router.get("/attendance/status")
+async def get_attendance_status(current_user: dict = Depends(get_current_user)):
+    today = datetime.utcnow().strftime('%Y-%m-%d')
+    attendance_record = await db.attendance.find_one({
+        "user_id": str(current_user["_id"]),
+        "date": today
+    })
+    
+    if not attendance_record:
+        return {
+            "checked_in": False,
+            "check_in_time": None,
+            "total_hours_today": 0
+        }
+    
+    return {
+        "checked_in": attendance_record["check_out_time"] is None,
+        "check_in_time": attendance_record["check_in_time"],
+        "check_out_time": attendance_record.get("check_out_time"),
+        "total_hours_today": attendance_record.get("total_hours", 0)
+    }
+
+@api_router.get("/attendance/records", response_model=List[AttendanceRecord])
+async def get_attendance_records(current_user: dict = Depends(get_current_user)):
+    if current_user["role"] == UserRole.SUPER_ADMIN:
+        # Admin can see all attendance records
+        records = await db.attendance.find().sort("created_at", -1).to_list(100)
+    else:
+        # Users can only see their own records
+        records = await db.attendance.find({"user_id": str(current_user["_id"])}).sort("created_at", -1).to_list(50)
+    
+    return [AttendanceRecord(**record) for record in records]
+
 # Discount Management Routes
 @api_router.post("/discount-limits", response_model=DiscountLimit)
 async def set_discount_limit(limit_data: DiscountLimitCreate, current_user: dict = Depends(get_current_admin)):
