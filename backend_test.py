@@ -647,12 +647,25 @@ class FieldForceAPITester:
         self.test_get_users_admin()
         print()
         
+        # Attendance System Tests (NEW FEATURE)
+        print("⏰ ATTENDANCE SYSTEM TESTS")
+        print("-" * 30)
+        self.test_attendance_check_in()
+        self.test_attendance_status()
+        self.test_attendance_double_check_in()
+        self.test_attendance_check_out()
+        self.test_attendance_check_out_without_check_in()
+        self.test_attendance_records()
+        self.test_attendance_records_admin()
+        print()
+        
         # Shop Visit Tests
         print("🏪 SHOP VISIT TESTS")
         print("-" * 30)
         self.test_create_shop_visit()
         self.test_get_shop_visits_salesman()
         self.test_get_shop_visits_admin()
+        self.test_get_follow_ups()
         print()
         
         # Discount Management Tests
