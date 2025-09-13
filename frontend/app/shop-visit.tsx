@@ -217,6 +217,7 @@ export default function ShopVisitScreen() {
           {/* Location Section */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Location (Required)</Text>
+            <Text style={styles.gpsNote}>📍 GPS location must be captured automatically</Text>
             <TouchableOpacity 
               style={[styles.locationButton, location && styles.locationButtonSuccess]}
               onPress={getCurrentLocation}
@@ -232,9 +233,17 @@ export default function ShopVisitScreen() {
                 />
               )}
               <Text style={[styles.locationButtonText, location && styles.locationButtonTextSuccess]}>
-                {location ? `Location Captured: ${location.address}` : 'Capture Current Location'}
+                {location ? `✓ Location Captured: ${location.address}` : 'Tap to Capture GPS Location'}
               </Text>
             </TouchableOpacity>
+            
+            {location && (
+              <View style={styles.locationDetails}>
+                <Text style={styles.coordsText}>
+                  📍 Lat: {location.latitude.toFixed(6)}, Long: {location.longitude.toFixed(6)}
+                </Text>
+              </View>
+            )}
           </View>
 
           {/* Photo Section */}
