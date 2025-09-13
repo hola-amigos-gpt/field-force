@@ -121,6 +121,25 @@ class DiscountLimitCreate(BaseModel):
     salesman_id: str
     max_discount_percentage: float
 
+class AttendanceRecord(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    user_role: str
+    check_in_time: datetime
+    check_in_location: dict  # {latitude: float, longitude: float, address: str}
+    check_out_time: Optional[datetime] = None
+    check_out_location: Optional[dict] = None
+    total_hours: Optional[float] = None
+    date: str  # YYYY-MM-DD format
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class AttendanceCheckIn(BaseModel):
+    location: dict  # {latitude: float, longitude: float, address: str}
+
+class AttendanceCheckOut(BaseModel):
+    location: dict  # {latitude: float, longitude: float, address: str}
+
 # Helper Functions
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
