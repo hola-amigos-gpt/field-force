@@ -92,6 +92,8 @@ export default function LoginScreen() {
       // Navigate to appropriate home screen
       if (user.role === 'super_admin') {
         router.replace('/admin-home');
+      } else if (user.role === 'driver') {
+        router.replace('/driver-home');
       } else {
         router.replace('/salesman-home');
       }
