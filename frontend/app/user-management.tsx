@@ -407,6 +407,9 @@ const styles = StyleSheet.create({
   salesmanText: {
     color: '#34C759',
   },
+  driverText: {
+    color: '#FF9500',
+  },
   userUsername: {
     fontSize: 14,
     color: '#666',
