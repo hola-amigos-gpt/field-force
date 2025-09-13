@@ -155,13 +155,16 @@ export default function UserManagementScreen() {
                 <Text style={styles.userName}>{user.full_name}</Text>
                 <View style={[
                   styles.roleBadge,
-                  user.role === 'super_admin' ? styles.adminBadge : styles.salesmanBadge
+                  user.role === 'super_admin' ? styles.adminBadge : 
+                  user.role === 'driver' ? styles.driverBadge : styles.salesmanBadge
                 ]}>
                   <Text style={[
                     styles.roleText,
-                    user.role === 'super_admin' ? styles.adminText : styles.salesmanText
+                    user.role === 'super_admin' ? styles.adminText : 
+                    user.role === 'driver' ? styles.driverText : styles.salesmanText
                   ]}>
-                    {user.role === 'super_admin' ? 'Admin' : 'Salesman'}
+                    {user.role === 'super_admin' ? 'Admin' : 
+                     user.role === 'driver' ? 'Driver' : 'Salesman'}
                   </Text>
                 </View>
               </View>
